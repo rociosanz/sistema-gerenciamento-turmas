@@ -1,0 +1,56 @@
+
+config:
+  target: 'http://localhost:3000'
+  phases:
+    - duration: 30
+      arrivalRate: 5
+      name: "Warmup - 5 usuarios/seg"
+    - duration: 60
+      arrivalRate: 20
+      name: "Carga normal - 20 usuarios/seg"
+    - duration: 30
+      arrivalRate: 50
+      name: "Pico de carga - 50 usuarios/seg"
+
+scenarios:
+  - name: "Login y consulta de turmas"
+    flow:
+      - post:
+          url: "/api/login"
+          json:
+            email: "prof@teste.com"
+            senha: "123456"
+          capture:
+            - json: "$.token"
+              as: "token"
+          expect:
+            - statusCode: 200
+      
+      - get:
+          url: "/api/turmas"
+          headers:
+            Authorization: "Bearer {{ token }}"
+          expect:
+            - statusCode: 200
+      
+      - think: 2
+
+  - name: "Consulta de estadísticas"
+    weight: 30
+    flow:
+      - post:
+          url: "/api/login"
+          json:
+            email: "prof@teste.com"
+            senha: "123456"
+          capture:
+            - json: "$.token"
+              as: "token"
+      
+      - get:
+          url: "/api/turmas/1/estatisticas"
+          headers:
+            Authorization: "Bearer {{ token }}"
+          expect:
+            - statusCode: 200
+
